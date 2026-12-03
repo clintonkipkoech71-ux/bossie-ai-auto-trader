@@ -1,258 +1,214 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
 <title>Deriv AI Smart Trader</title>
-
 <style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131f32;--line:#293a53;--muted:#9aabc2;--text:#eef4ff;--green:#31d69a;--red:#ff7185;--amber:#f4c36a}
 *{box-sizing:border-box}
-body{
-margin:0;
-padding:15px;
-background:#080e1c;
-color:white;
-font-family:Arial,sans-serif;
-}
-header{text-align:center;padding:15px}
-h1{color:#35dda5;font-size:25px}
-.card{
-background:#151f32;
-border:1px solid #2c3c56;
-border-radius:14px;
-padding:17px;
-margin:14px 0;
-}
-.label{color:#a3b1c9;font-size:12px}
-.value{font-size:22px;font-weight:bold;margin-top:10px}
-.small{font-size:12px;color:#aab8cd;line-height:1.6}
-.green{color:#35dda5}
-select,input,button{
-width:100%;
-padding:14px;
-margin-top:12px;
-border-radius:9px;
-border:1px solid #394b68;
-background:#202d44;
-color:white;
-font-size:15px;
-}
-button{
-background:#07845f;
-border:0;
-font-weight:bold;
-}
-button:disabled{opacity:.4}
-footer{text-align:center;color:#8291aa;font-size:11px;padding:20px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
+header{padding:20px 16px;background:#101a2b;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1000px;margin:auto}
+main{padding:16px;display:grid;gap:14px}
+h1{font-size:22px;margin:0 0 5px}
+h2{font-size:17px;margin:0 0 14px}
+.sub,.muted,.small{color:var(--muted);font-size:13px}
+.status{margin-top:10px;color:var(--amber);font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{font-size:23px;font-weight:750;margin-top:7px}
+.label{font-size:12px;color:var(--muted)}
+button,input,select{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px;background:#192840;color:var(--text)}
+button{cursor:pointer;font-weight:650}
+button.primary{background:#2459a6}
+button:disabled{opacity:.45}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.controls>*{flex:1;min-width:110px}
+.notice{border-left:3px solid var(--amber);padding:12px;background:#292719;border-radius:7px;color:#f5dfb1;font-size:13px;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}
+.green{color:var(--green)}.red{color:var(--red)}
+.small{font-size:12px;line-height:1.5}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
-
 <body>
-
 <header>
-<h1>DERIV AI SMART TRADER</h1>
-<div class="small">Intelligent Rise / Fall Trading Assistant</div>
+<div class="wrap">
+<h1>Deriv AI Smart Trader</h1>
+<div class="sub">Official Deriv market data · Rise/Fall research · User-approved trading</div>
+<div class="status" id="connection">Not connected to Deriv market data</div>
+</div>
 </header>
 
-<div class="card">
-<div class="label">DERIV CONNECTION</div>
-<div class="value" id="connection">NOT CONNECTED</div>
-<div class="small" id="message">Waiting for connection</div>
+<main>
+<div class="notice">
+<b>Account safety:</b> This dashboard connects to public Deriv market prices only. Account authorization, balance retrieval and trading are not yet implemented. Never paste your API token or password into this public website.
 </div>
 
-<div class="card">
-<div class="label">ACCOUNT MODE</div>
-<select id="account">
-<option value="demo">DEMO ACCOUNT</option>
-<option value="real">REAL ACCOUNT</option>
+<section class="card">
+<h2>Connect official Deriv market data</h2>
+<label class="label" for="appId">Deriv App ID (not your API token)</label>
+<input id="appId" type="number" placeholder="Enter your App ID" style="width:100%;margin:7px 0 12px">
+<button class="primary" id="connect">Connect to Deriv</button>
+<p class="small">This uses Deriv's official WebSocket endpoint for public tick data. Your App ID is not a secret credential.</p>
+</section>
+
+<section class="card">
+<h2>Live Volatility Indices</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Market</th><th>Latest price</th><th>Recent direction</th><th>Ticks</th></tr></thead>
+<tbody id="markets">
+<tr><td colspan="4">Connect to load market prices.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="card">
+<h2>Best observed opportunity</h2>
+<div class="label">Research signal only — not a prediction</div>
+<div class="metric" id="best">Waiting for live data</div>
+<p id="direction" class="small">Direction: —</p>
+<p id="sample" class="small">Evidence sample: 0 ticks</p>
+<p class="small">No accuracy percentage is claimed. A reliable confidence score requires historical backtesting and out-of-sample validation.</p>
+</section>
+
+<section class="card">
+<h2>Trade controls</h2>
+<label class="label" for="stake">Flexible proposed stake</label>
+<input id="stake" type="number" min="0.35" step="0.01" value="1.00" style="width:100%;margin:7px 0 12px">
+<label class="label" for="mode">Account mode</label>
+<select id="mode" style="width:100%;margin:7px 0 12px">
+<option>Demo — not connected</option>
+<option>Real — locked</option>
 </select>
-<div class="small">Trading is disabled until secure account authorization is implemented.</div>
+<div class="controls">
+<button disabled>Buy Rise</button>
+<button disabled>Buy Fall</button>
 </div>
+<p class="small">Trading is disabled until secure Deriv account authorization and backend safeguards are implemented. Every future order will require your approval.</p>
+</section>
 
-<div class="card">
-<div class="label">VOLATILITY MARKET SCANNER</div>
-<select id="market">
-<option value="">Waiting for markets...</option>
-</select>
-<button id="scan">SCAN SELECTED MARKET</button>
+<section class="card">
+<h2>Demo account performance</h2>
+<div class="grid">
+<div><div class="label">Balance</div><div class="metric">—</div><div class="small">Not connected</div></div>
+<div><div class="label">Total trades</div><div class="metric">—</div></div>
+<div><div class="label">Wins / losses</div><div class="metric">— / —</div></div>
+<div><div class="label">Net profit / loss</div><div class="metric">—</div></div>
 </div>
+</section>
 
-<div class="card">
-<div class="label">LIVE MARKET PRICE</div>
-<div class="value green" id="price">---</div>
-<div class="small" id="symbol">No market selected</div>
+<section class="card">
+<h2>Real account performance</h2>
+<div class="grid">
+<div><div class="label">Balance</div><div class="metric">—</div><div class="small">Not connected</div></div>
+<div><div class="label">Total trades</div><div class="metric">—</div></div>
+<div><div class="label">Wins / losses</div><div class="metric">— / —</div></div>
+<div><div class="label">Net profit / loss</div><div class="metric">—</div></div>
 </div>
+</section>
 
-<div class="card">
-<div class="label">AI MARKET ANALYSIS</div>
-<div class="value" id="signal">WAITING</div>
-<p class="small" id="analysis">Collecting market prices.</p>
-<div class="label">CONFIDENCE</div>
-<div class="value" id="confidence">Not validated</div>
-</div>
+<section class="card">
+<h2>Trade history</h2>
+<p class="small">Actual Demo and Real trade records will be displayed separately after secure account authorization.</p>
+</section>
 
-<div class="card">
-<div class="label">FLEXIBLE STAKE</div>
-<input id="stake" type="number" min="0.35" step="0.01" value="1">
-<div class="small">Choose your preferred stake amount.</div>
-<button disabled>BUY - NOT YET ENABLED</button>
-<button disabled style="background:#a73549">SELL - NOT YET ENABLED</button>
-</div>
-
-<footer>
-DERIV AI SMART TRADER<br>
-DEMO TESTING FIRST
-</footer>
+<p class="small">Rise/Fall trading carries a risk of losing your stake. This is an early dashboard, not a validated AI trading system or a promise of profit.</p>
+</main>
 
 <script>
-const APP_ID="YOUR_DERIV_APP_ID";
-
+const markets=[
+["R_10","Volatility 10"],
+["R_25","Volatility 25"],
+["R_50","Volatility 50"],
+["R_75","Volatility 75"],
+["R_100","Volatility 100"],
+["1HZ10V","Volatility 10 (1s)"],
+["1HZ25V","Volatility 25 (1s)"],
+["1HZ50V","Volatility 50 (1s)"],
+["1HZ75V","Volatility 75 (1s)"],
+["1HZ100V","Volatility 100 (1s)"]
+];
+const history={};
+markets.forEach(m=>history[m[0]]=[]);
 let socket=null;
-let prices=[];
-let selected="";
 
-const connection=document.getElementById("connection");
-const message=document.getElementById("message");
-const market=document.getElementById("market");
+function draw(){
+const body=document.getElementById("markets");
+body.innerHTML=markets.map(m=>{
+const a=history[m[0]];
+const last=a.length?a[a.length-1]:"—";
+const direction=a.length<2?"—":last>a[0]?"Up":last<a[0]?"Down":"Flat";
+return `<tr><td>${m[1]}</td><td>${last}</td><td>${direction}</td><td>${a.length}</td></tr>`;
+}).join("");
 
-function connect(){
-
-if(APP_ID==="YOUR_DERIV_APP_ID"){
-connection.textContent="APP ID REQUIRED";
-message.textContent="Configure your Deriv App ID first.";
-return;
+let best=null;
+markets.forEach(m=>{
+const a=history[m[0]];
+if(a.length>=8){
+const change=a[a.length-1]-a[a.length-8];
+if(!best||Math.abs(change)>Math.abs(best.change)){
+best={name:m[1],change,count:a.length};
+}
+}
+});
+if(best){
+document.getElementById("best").textContent=best.name;
+document.getElementById("direction").textContent="Recent movement: "+(best.change>0?"Up":best.change<0?"Down":"Flat");
+document.getElementById("sample").textContent="Evidence sample: "+best.count+" ticks";
+}
 }
 
-socket=new WebSocket(
-"wss://ws.derivws.com/websockets/v3?app_id="+APP_ID
-);
+document.getElementById("connect").addEventListener("click",()=>{
+const appId=document.getElementById("appId").value.trim();
+if(!/^\d+$/.test(appId)){
+alert("Please enter your numeric Deriv App ID, not your API token.");
+return;
+}
+if(socket)socket.close();
+markets.forEach(m=>history[m[0]]=[]);
+document.getElementById("connection").textContent="Connecting to official Deriv market data…";
+
+socket=new WebSocket("wss://ws.derivws.com/websockets/v3?app_id="+encodeURIComponent(appId));
 
 socket.onopen=()=>{
-connection.textContent="CONNECTED";
-connection.style.color="#35dda5";
-message.textContent="Loading Deriv volatility markets...";
-
-socket.send(JSON.stringify({
-active_symbols:"brief",
-product_type:"basic"
-}));
+document.getElementById("connection").textContent="Connected to Deriv public market data";
+markets.forEach(m=>{
+socket.send(JSON.stringify({ticks:m[0],subscribe:1}));
+});
 };
 
-socket.onmessage=(event)=>{
-
-const data=JSON.parse(event.data);
-
-if(data.error){
-message.textContent=data.error.message;
+socket.onmessage=event=>{
+const msg=JSON.parse(event.data);
+if(msg.error){
+document.getElementById("connection").textContent="Deriv error: "+msg.error.message;
 return;
 }
-
-if(data.active_symbols){
-
-const symbols=data.active_symbols.filter(
-s=>/volatility/i.test(s.display_name)
-);
-
-market.innerHTML="";
-
-symbols.forEach(s=>{
-const option=document.createElement("option");
-option.value=s.symbol;
-option.textContent=s.display_name;
-market.appendChild(option);
-});
-
-message.textContent=symbols.length+
-" volatility markets available.";
-
-if(symbols.length>0){
-selected=market.value;
-subscribe();
+if(msg.msg_type==="tick"&&msg.tick){
+const symbol=msg.tick.symbol;
+if(history[symbol]){
+history[symbol].push(Number(msg.tick.quote));
+if(history[symbol].length>30)history[symbol].shift();
+draw();
 }
-}
-
-if(data.tick){
-
-const tick=data.tick;
-
-document.getElementById("price").textContent=tick.quote;
-document.getElementById("symbol").textContent=
-tick.symbol+" - Live price";
-
-prices.push(Number(tick.quote));
-
-if(prices.length>30)prices.shift();
-
-analyze();
 }
 };
 
 socket.onerror=()=>{
-connection.textContent="CONNECTION ERROR";
+document.getElementById("connection").textContent="Connection error. Check App ID and internet.";
 };
-
 socket.onclose=()=>{
-connection.textContent="DISCONNECTED";
-message.textContent="Connection closed. Refresh to reconnect.";
+document.getElementById("connection").textContent="Disconnected";
 };
-}
-
-function subscribe(){
-
-if(!socket||socket.readyState!==WebSocket.OPEN)return;
-
-selected=market.value;
-if(!selected)return;
-
-socket.send(JSON.stringify({
-forget_all:"ticks"
-}));
-
-prices=[];
-
-socket.send(JSON.stringify({
-ticks:selected,
-subscribe:1
-}));
-
-document.getElementById("signal").textContent="COLLECTING";
-document.getElementById("confidence").textContent="Not validated";
-document.getElementById("analysis").textContent=
-"Collecting recent market prices.";
-}
-
-function analyze(){
-
-if(prices.length<20)return;
-
-const first=prices[0];
-const last=prices[prices.length-1];
-
-let direction="WAIT";
-
-if(last>first)direction="RISE";
-if(last<first)direction="FALL";
-
-document.getElementById("signal").textContent=direction;
-
-document.getElementById("analysis").textContent=
-"Preliminary price movement analysis using recent ticks. "+
-"This is not a validated AI prediction.";
-
-document.getElementById("confidence").textContent=
-"Not yet validated";
-}
-
-market.addEventListener("change",subscribe);
-
-document.getElementById("scan").addEventListener(
-"click",subscribe
-);
-
-connect();
+});
 </script>
-
 </body>
   </html>
   
